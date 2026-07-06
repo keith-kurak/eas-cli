@@ -41,6 +41,24 @@ type DeletePostHogProjectMutationVariables = {
   id: string;
 };
 
+export type PostHogDeepLinkPurpose = 'DASHBOARD' | 'PROJECT' | 'OBSERVABILITY';
+
+type CreatePostHogDeepLinkInput = {
+  posthogOrganizationConnectionId: string;
+  appId?: string;
+  purpose?: PostHogDeepLinkPurpose;
+};
+
+type CreatePostHogDeepLinkMutation = {
+  posthogOrganizationConnection: {
+    createPostHogDeepLink: { url: string };
+  };
+};
+
+type CreatePostHogDeepLinkMutationVariables = {
+  input: CreatePostHogDeepLinkInput;
+};
+
 export const PostHogMutation = {
   async startPostHogConnectionAsync(
     graphqlClient: ExpoGraphqlClient,
@@ -117,5 +135,28 @@ export const PostHogMutation = {
         .toPromise()
     );
     return data.posthogProject.deletePostHogProject;
+  },
+
+  async createPostHogDeepLinkAsync(
+    graphqlClient: ExpoGraphqlClient,
+    input: CreatePostHogDeepLinkInput
+  ): Promise<string> {
+    const data = await withErrorHandlingAsync(
+      graphqlClient
+        .mutation<CreatePostHogDeepLinkMutation, CreatePostHogDeepLinkMutationVariables>(
+          gql`
+            mutation CreatePostHogDeepLink($input: CreatePostHogDeepLinkInput!) {
+              posthogOrganizationConnection {
+                createPostHogDeepLink(input: $input) {
+                  url
+                }
+              }
+            }
+          `,
+          { input }
+        )
+        .toPromise()
+    );
+    return data.posthogOrganizationConnection.createPostHogDeepLink.url;
   },
 };
